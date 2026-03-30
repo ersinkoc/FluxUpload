@@ -11,6 +11,8 @@
  * @module observability/ProgressTracker
  */
 
+const crypto = require('crypto');
+
 const { EventEmitter } = require('events');
 const { Transform } = require('stream');
 
@@ -234,7 +236,7 @@ class ProgressTracker extends EventEmitter {
    * @private
    */
   _generateFileId() {
-    return `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    return `file_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
   }
 }
 
