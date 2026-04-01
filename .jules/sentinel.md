@@ -1,0 +1,4 @@
+## 2024-04-01 - Timing-Safe Cryptographic Signature Comparison
+**Vulnerability:** The `SignedUrls` utility used a non-constant time comparison operator (`!==`) to verify HMAC signatures for generated URLs.
+**Learning:** Standard string equality checks abort early when they find a mismatch. In cryptographic verification (like validating HMAC signatures), this allows an attacker to perform a timing attack by measuring how long the verification takes. By doing this repeatedly, they can guess the signature byte-by-byte and forge a valid signature, bypassing authorization checks.
+**Prevention:** Always use `crypto.timingSafeEqual` when comparing cryptographic signatures, hashes, tokens, or any security-sensitive strings. Before using it, verify that the two strings or buffers have the same length. To prevent length-based timing leaks, if the lengths don't match, fall back to comparing one of the strings against a dummy buffer of its own length.
