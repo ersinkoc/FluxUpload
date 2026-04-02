@@ -190,13 +190,38 @@ class LocalStorage extends Plugin {
   }
 
   /**
+   * Resolves a filename to a safe absolute path within the destination directory.
+   * Prevents path traversal vulnerabilities.
+   *
+   * @param {string} filename
+   * @returns {string} - Absolute safe path
+   * @throws {Error} If path traversal is detected
+   */
+  _getSafePath(filename) {
+    if (!filename) {
+      throw new Error('Filename is required');
+    }
+
+    // Resolve absolute path
+    const targetPath = path.resolve(this.destination, filename);
+
+    // Ensure the resolved path is strictly inside the destination directory
+    const relativePath = path.relative(this.destination, targetPath);
+    if (!relativePath || relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
+      throw new Error(`Invalid filename: path traversal detected`);
+    }
+
+    return targetPath;
+  }
+
+  /**
    * Delete a file
    *
    * @param {string} filename - Filename to delete
    * @returns {Promise<void>}
    */
   async delete(filename) {
-    const filePath = path.join(this.destination, filename);
+    const filePath = this._getSafePath(filename);
 
     try {
       await fs.promises.unlink(filePath);
@@ -214,7 +239,7 @@ class LocalStorage extends Plugin {
    * @returns {Promise<boolean>}
    */
   async exists(filename) {
-    const filePath = path.join(this.destination, filename);
+    const filePath = this._getSafePath(filename);
 
     try {
       await fs.promises.access(filePath, fs.constants.F_OK);
@@ -231,7 +256,7 @@ class LocalStorage extends Plugin {
    * @returns {Promise<Object>}
    */
   async getMetadata(filename) {
-    const filePath = path.join(this.destination, filename);
+    const filePath = this._getSafePath(filename);
     const stats = await fs.promises.stat(filePath);
 
     return {
