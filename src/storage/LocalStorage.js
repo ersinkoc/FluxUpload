@@ -190,13 +190,38 @@ class LocalStorage extends Plugin {
   }
 
   /**
+   * Get secure absolute path for filename, preventing path traversal
+   *
+   * @param {string} filename
+   * @returns {string} Absolute path
+   * @throws {Error} If path traversal detected
+   * @private
+   */
+  _getSafePath(filename) {
+    // this.destination is already resolved to an absolute path in the constructor,
+    // but we can ensure it doesn't have a trailing slash for consistency
+    const safeDest = path.resolve(this.destination);
+    const finalPath = path.resolve(path.join(safeDest, filename));
+
+    // Ensure the resolved path stays within the destination directory
+    // Add path.sep to prevent partial matches (e.g., /uploads vs /uploads-backup)
+    if (!finalPath.startsWith(safeDest + path.sep) && finalPath !== safeDest) {
+      const error = new Error('Path traversal detected');
+      error.code = 'PATH_TRAVERSAL';
+      throw error;
+    }
+
+    return finalPath;
+  }
+
+  /**
    * Delete a file
    *
    * @param {string} filename - Filename to delete
    * @returns {Promise<void>}
    */
   async delete(filename) {
-    const filePath = path.join(this.destination, filename);
+    const filePath = this._getSafePath(filename);
 
     try {
       await fs.promises.unlink(filePath);
@@ -214,7 +239,7 @@ class LocalStorage extends Plugin {
    * @returns {Promise<boolean>}
    */
   async exists(filename) {
-    const filePath = path.join(this.destination, filename);
+    const filePath = this._getSafePath(filename);
 
     try {
       await fs.promises.access(filePath, fs.constants.F_OK);
@@ -231,7 +256,7 @@ class LocalStorage extends Plugin {
    * @returns {Promise<Object>}
    */
   async getMetadata(filename) {
-    const filePath = path.join(this.destination, filename);
+    const filePath = this._getSafePath(filename);
     const stats = await fs.promises.stat(filePath);
 
     return {

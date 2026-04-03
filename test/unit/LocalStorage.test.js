@@ -817,6 +817,63 @@ runner.describe('LocalStorage', () => {
     // Cleanup
     fs.rmSync(TEST_DIR, { recursive: true });
   });
+
+  runner.it('should prevent path traversal in delete', async () => {
+    const storage = new LocalStorage({
+      destination: TEST_DIR
+    });
+
+    await storage.initialize();
+
+    try {
+      await storage.delete('../../etc/passwd');
+      throw new Error('Should have thrown path traversal error');
+    } catch (error) {
+      assert.equal(error.code, 'PATH_TRAVERSAL');
+      assert.equal(error.message, 'Path traversal detected');
+    }
+
+    // Cleanup
+    fs.rmSync(TEST_DIR, { recursive: true });
+  });
+
+  runner.it('should prevent path traversal in exists', async () => {
+    const storage = new LocalStorage({
+      destination: TEST_DIR
+    });
+
+    await storage.initialize();
+
+    try {
+      await storage.exists('../../etc/passwd');
+      throw new Error('Should have thrown path traversal error');
+    } catch (error) {
+      assert.equal(error.code, 'PATH_TRAVERSAL');
+      assert.equal(error.message, 'Path traversal detected');
+    }
+
+    // Cleanup
+    fs.rmSync(TEST_DIR, { recursive: true });
+  });
+
+  runner.it('should prevent path traversal in getMetadata', async () => {
+    const storage = new LocalStorage({
+      destination: TEST_DIR
+    });
+
+    await storage.initialize();
+
+    try {
+      await storage.getMetadata('../../etc/passwd');
+      throw new Error('Should have thrown path traversal error');
+    } catch (error) {
+      assert.equal(error.code, 'PATH_TRAVERSAL');
+      assert.equal(error.message, 'Path traversal detected');
+    }
+
+    // Cleanup
+    fs.rmSync(TEST_DIR, { recursive: true });
+  });
 });
 
 function createStream(data) {
