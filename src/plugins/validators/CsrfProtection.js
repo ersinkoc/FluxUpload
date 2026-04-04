@@ -205,11 +205,6 @@ class CsrfProtection extends Plugin {
       return token;
     }
 
-    // Check cookie (for double-submit pattern)
-    if (this.doubleSubmitCookie) {
-      token = this._getCookieToken(req);
-    }
-
     // Query string tokens are NOT supported for security reasons
     // If you need query string support, you MUST provide a custom getToken function
     // and accept the security implications
