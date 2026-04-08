@@ -13,6 +13,7 @@
 
 const { EventEmitter } = require('events');
 const { Transform } = require('stream');
+const crypto = require('crypto');
 
 /**
  * Transform stream that tracks bytes flowing through
@@ -234,7 +235,9 @@ class ProgressTracker extends EventEmitter {
    * @private
    */
   _generateFileId() {
-    return `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    // SECURITY: Use cryptographically secure random number generator instead of Math.random()
+    // to prevent ID prediction or enumeration attacks.
+    return `file_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
   }
 }
 
