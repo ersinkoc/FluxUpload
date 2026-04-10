@@ -572,6 +572,66 @@ runner.describe('LocalStorage', () => {
     fs.rmSync(TEST_DIR, { recursive: true });
   });
 
+  runner.it('should prevent path traversal in delete', async () => {
+    const storage = new LocalStorage({
+      destination: TEST_DIR
+    });
+
+    try {
+      await storage.delete('../secret.txt');
+      assert.fail('Should have thrown an error');
+    } catch (error) {
+      assert.ok(error.message.includes('path traversal detected'));
+    }
+
+    try {
+      await storage.delete('/etc/passwd');
+      assert.fail('Should have thrown an error');
+    } catch (error) {
+      assert.ok(error.message.includes('absolute paths not allowed'));
+    }
+  });
+
+  runner.it('should prevent path traversal in exists', async () => {
+    const storage = new LocalStorage({
+      destination: TEST_DIR
+    });
+
+    try {
+      await storage.exists('../secret.txt');
+      assert.fail('Should have thrown an error');
+    } catch (error) {
+      assert.ok(error.message.includes('path traversal detected'));
+    }
+
+    try {
+      await storage.exists('/etc/passwd');
+      assert.fail('Should have thrown an error');
+    } catch (error) {
+      assert.ok(error.message.includes('absolute paths not allowed'));
+    }
+  });
+
+  runner.it('should prevent path traversal in getMetadata', async () => {
+    const storage = new LocalStorage({
+      destination: TEST_DIR
+    });
+
+    try {
+      await storage.getMetadata('../secret.txt');
+      assert.fail('Should have thrown an error');
+    } catch (error) {
+      assert.ok(error.message.includes('path traversal detected'));
+    }
+
+    try {
+      await storage.getMetadata('/etc/passwd');
+      assert.fail('Should have thrown an error');
+    } catch (error) {
+      assert.ok(error.message.includes('absolute paths not allowed'));
+    }
+  });
+
   runner.it('should throw error on getMetadata for non-existent file', async () => {
     const storage = new LocalStorage({
       destination: TEST_DIR

@@ -82,6 +82,8 @@ class LocalStorage extends Plugin {
       context.metadata
     );
 
+    this._validateFilename(filename);
+
     // Full paths
     const finalPath = path.join(this.destination, filename);
     const tempPath = `${finalPath}.tmp`;
@@ -190,12 +192,39 @@ class LocalStorage extends Plugin {
   }
 
   /**
+   * Validate filename to prevent path traversal
+   *
+   * @private
+   * @param {string} filename
+   * @throws {Error} - If filename contains path traversal
+   */
+  _validateFilename(filename) {
+    if (!filename) {
+      throw new Error('Filename cannot be empty');
+    }
+
+    // Normalize path separators
+    const normalized = filename.replace(/\\/g, '/');
+
+    // Check for path traversal
+    if (normalized.includes('..')) {
+      throw new Error(`Invalid filename: path traversal detected (${filename})`);
+    }
+
+    // Check for absolute paths
+    if (normalized.startsWith('/') || /^[a-zA-Z]:/.test(normalized)) {
+      throw new Error(`Invalid filename: absolute paths not allowed (${filename})`);
+    }
+  }
+
+  /**
    * Delete a file
    *
    * @param {string} filename - Filename to delete
    * @returns {Promise<void>}
    */
   async delete(filename) {
+    this._validateFilename(filename);
     const filePath = path.join(this.destination, filename);
 
     try {
@@ -214,6 +243,7 @@ class LocalStorage extends Plugin {
    * @returns {Promise<boolean>}
    */
   async exists(filename) {
+    this._validateFilename(filename);
     const filePath = path.join(this.destination, filename);
 
     try {
@@ -231,6 +261,7 @@ class LocalStorage extends Plugin {
    * @returns {Promise<Object>}
    */
   async getMetadata(filename) {
+    this._validateFilename(filename);
     const filePath = path.join(this.destination, filename);
     const stats = await fs.promises.stat(filePath);
 
