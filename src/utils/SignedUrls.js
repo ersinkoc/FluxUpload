@@ -114,10 +114,10 @@ class SignedUrls {
 
       // Extract signature
       const signature = params.signature;
-      if (!signature) {
+      if (!signature || typeof signature !== 'string') {
         return {
           valid: false,
-          error: 'Missing signature'
+          error: 'Missing or invalid signature'
         };
       }
 
@@ -129,7 +129,18 @@ class SignedUrls {
 
       // Verify signature
       const expectedSignature = this._generateSignature(baseUrl, paramsWithoutSig);
-      if (signature !== expectedSignature) {
+      const signatureBuf = Buffer.from(signature);
+      const expectedBuf = Buffer.from(expectedSignature);
+
+      let signatureValid = false;
+      if (signatureBuf.length !== expectedBuf.length) {
+        // Prevent length-based timing attacks
+        crypto.timingSafeEqual(expectedBuf, expectedBuf);
+      } else {
+        signatureValid = crypto.timingSafeEqual(signatureBuf, expectedBuf);
+      }
+
+      if (!signatureValid) {
         return {
           valid: false,
           error: 'Invalid signature'

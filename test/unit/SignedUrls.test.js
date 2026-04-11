@@ -94,7 +94,7 @@ runner.describe('SignedUrls', () => {
     });
 
     assert.equal(result.valid, false);
-    assert.equal(result.error, 'Missing signature');
+    assert.equal(result.error, 'Missing or invalid signature');
 
     signer.shutdown();
   });
