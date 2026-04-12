@@ -129,7 +129,29 @@ class SignedUrls {
 
       // Verify signature
       const expectedSignature = this._generateSignature(baseUrl, paramsWithoutSig);
-      if (signature !== expectedSignature) {
+
+      // Type validation before Buffer.from to prevent DoS via TypeError
+      if (typeof signature !== 'string' || typeof expectedSignature !== 'string') {
+        return {
+          valid: false,
+          error: 'Invalid signature format'
+        };
+      }
+
+      // Use timingSafeEqual to prevent timing attacks
+      const signatureBuf = Buffer.from(signature);
+      const expectedBuf = Buffer.from(expectedSignature);
+
+      if (signatureBuf.length !== expectedBuf.length) {
+        // Prevent length-based timing attacks by doing a dummy comparison
+        crypto.timingSafeEqual(expectedBuf, Buffer.alloc(expectedBuf.length));
+        return {
+          valid: false,
+          error: 'Invalid signature'
+        };
+      }
+
+      if (!crypto.timingSafeEqual(signatureBuf, expectedBuf)) {
         return {
           valid: false,
           error: 'Invalid signature'
