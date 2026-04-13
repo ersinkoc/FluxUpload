@@ -114,7 +114,7 @@ class SignedUrls {
 
       // Extract signature
       const signature = params.signature;
-      if (!signature) {
+      if (!signature || typeof signature !== 'string') {
         return {
           valid: false,
           error: 'Missing signature'
@@ -129,7 +129,21 @@ class SignedUrls {
 
       // Verify signature
       const expectedSignature = this._generateSignature(baseUrl, paramsWithoutSig);
-      if (signature !== expectedSignature) {
+
+      const sigBuf = Buffer.from(signature);
+      const expectedSigBuf = Buffer.from(expectedSignature);
+
+      let isValid = true;
+      if (sigBuf.length !== expectedSigBuf.length) {
+        // Still do constant-time comparison to prevent length-based timing attacks
+        const dummyBuf = Buffer.alloc(expectedSigBuf.length);
+        crypto.timingSafeEqual(expectedSigBuf, dummyBuf);
+        isValid = false;
+      } else {
+        isValid = crypto.timingSafeEqual(sigBuf, expectedSigBuf);
+      }
+
+      if (!isValid) {
         return {
           valid: false,
           error: 'Invalid signature'
