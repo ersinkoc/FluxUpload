@@ -1,0 +1,4 @@
+## 2024-05-15 - [Timing Attack in Signed URL Verification]
+**Vulnerability:** The signature validation logic in `SignedUrls.js` used a non-timing-safe comparison (`if (signature !== expectedSignature)`). This allowed attackers to guess the correct signature by observing the response times.
+**Learning:** Even internal security-focused modules can introduce subtle flaws. Standard string comparison operators (`==` or `===`) leak timing information as they short-circuit upon finding the first difference.
+**Prevention:** Always use `crypto.timingSafeEqual` for cryptographic string comparisons. Ensure buffers are of the same length, and if not, perform a comparison with a dummy buffer to avoid length-based timing leaks. Additionally, validate the input type (e.g., `typeof input === 'string'`) before converting it to a `Buffer` to prevent TypeErrors.
