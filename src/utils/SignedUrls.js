@@ -129,7 +129,22 @@ class SignedUrls {
 
       // Verify signature
       const expectedSignature = this._generateSignature(baseUrl, paramsWithoutSig);
-      if (signature !== expectedSignature) {
+
+      // Use timing-safe comparison to prevent timing attacks
+      const expectedBuffer = Buffer.from(expectedSignature);
+      const signatureBuffer = Buffer.isBuffer(signature) || typeof signature === 'string'
+        ? Buffer.from(signature)
+        : Buffer.alloc(0);
+
+      // Create a dummy buffer for length mismatch to avoid early return timing attack
+      const comparisonBuffer = signatureBuffer.length === expectedBuffer.length
+        ? signatureBuffer
+        : Buffer.alloc(expectedBuffer.length);
+
+      const isValid = crypto.timingSafeEqual(comparisonBuffer, expectedBuffer) &&
+                     signatureBuffer.length === expectedBuffer.length;
+
+      if (!isValid) {
         return {
           valid: false,
           error: 'Invalid signature'
