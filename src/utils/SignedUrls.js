@@ -129,7 +129,7 @@ class SignedUrls {
 
       // Verify signature
       const expectedSignature = this._generateSignature(baseUrl, paramsWithoutSig);
-      if (signature !== expectedSignature) {
+      if (!this._timingSafeEqual(signature, expectedSignature)) {
         return {
           valid: false,
           error: 'Invalid signature'
@@ -263,6 +263,39 @@ class SignedUrls {
       .createHmac(this.algorithm, this.secret)
       .update(data)
       .digest('hex');
+  }
+
+  /**
+   * Timing-safe string comparison
+   *
+   * Prevents timing attacks by ensuring comparison takes constant time
+   * regardless of where strings differ.
+   *
+   * @private
+   */
+  _timingSafeEqual(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string') {
+      return false;
+    }
+
+    // Convert to buffers for crypto.timingSafeEqual
+    const bufA = Buffer.from(a);
+    const bufB = Buffer.from(b);
+
+    // Must be same length for timingSafeEqual
+    if (bufA.length !== bufB.length) {
+      // Still do constant-time comparison to prevent length-based timing attacks
+      // Compare against a dummy buffer of same length as b
+      const dummyBuf = Buffer.alloc(bufB.length);
+      crypto.timingSafeEqual(bufB, dummyBuf);
+      return false;
+    }
+
+    try {
+      return crypto.timingSafeEqual(bufA, bufB);
+    } catch (err) {
+      return false;
+    }
   }
 
   /**

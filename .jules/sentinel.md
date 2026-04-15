@@ -1,0 +1,4 @@
+## 2024-04-15 - Timing Attack in Signature Verification
+**Vulnerability:** The `validate()` method in `SignedUrls.js` used the standard `!==` operator to compare the provided HMAC signature against the expected signature.
+**Learning:** This allowed for a timing attack because V8's string comparison bails out early on the first mismatched character. An attacker could potentially forge a signature by measuring the time taken to reject signatures character by character.
+**Prevention:** Always use `crypto.timingSafeEqual` with `Buffer` objects of equal length for cryptographic comparisons (e.g., verifying HMACs or hashes). If inputs have different lengths, ensure constant-time comparison against a dummy buffer to prevent length-based timing leaks. Provide type checking to prevent unhandled TypeErrors when working with `Buffer.from(userInput)`.
