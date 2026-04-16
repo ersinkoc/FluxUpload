@@ -129,7 +129,7 @@ class SignedUrls {
 
       // Verify signature
       const expectedSignature = this._generateSignature(baseUrl, paramsWithoutSig);
-      if (signature !== expectedSignature) {
+      if (!this._timingSafeEqual(signature, expectedSignature)) {
         return {
           valid: false,
           error: 'Invalid signature'
@@ -263,6 +263,32 @@ class SignedUrls {
       .createHmac(this.algorithm, this.secret)
       .update(data)
       .digest('hex');
+  }
+
+  /**
+   * Timing-safe string comparison
+   *
+   * @private
+   */
+  _timingSafeEqual(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string') {
+      return false;
+    }
+
+    const bufA = Buffer.from(a);
+    const bufB = Buffer.from(b);
+
+    if (bufA.length !== bufB.length) {
+      const dummyBuf = Buffer.alloc(bufB.length);
+      crypto.timingSafeEqual(bufB, dummyBuf);
+      return false;
+    }
+
+    try {
+      return crypto.timingSafeEqual(bufA, bufB);
+    } catch (err) {
+      return false;
+    }
   }
 
   /**
