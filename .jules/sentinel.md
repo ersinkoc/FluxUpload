@@ -1,0 +1,4 @@
+## 2026-04-17 - Timing Attack Vulnerability in HMAC Signature Validation
+**Vulnerability:** A timing attack vulnerability existed in `src/utils/SignedUrls.js` because the HMAC signature comparison used a non-constant time comparison operator (`!==`).
+**Learning:** When evaluating cryptographic signatures or passwords, any non-constant time comparison method can reveal information byte-by-byte about the expected string because the operator fails fast. The time difference allows attackers to iteratively guess the signature.
+**Prevention:** Always use a constant-time comparison function, like `crypto.timingSafeEqual` in Node.js, to ensure comparisons take the same amount of time regardless of how many characters match. Additionally, if the input lengths do not match, still perform a constant-time comparison against a dummy buffer of the correct length to avoid length-based timing leaks.
